@@ -63,7 +63,7 @@
         <!-- The gauge pictures shown on the Android Auto screen (read-only, generated images only). -->
         <provider
             android:name=".CarArtProvider"
-            android:authorities="com.carobd.kushaq.art"
+            android:authorities="${applicationId}.art"
             android:exported="true" />
         <meta-data
             android:name="androidx.car.app.minCarApiLevel"

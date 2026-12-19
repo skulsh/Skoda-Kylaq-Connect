@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "KushaqOBD"
+rootProject.name = "KylaqConnect"
 include(":app")

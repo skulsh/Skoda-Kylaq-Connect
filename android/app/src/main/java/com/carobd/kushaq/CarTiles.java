@@ -53,7 +53,7 @@ final class CarTiles {
         // what the driver set; when the car is off this is the last known value.
         JSONObject g = s == null ? null : s.optJSONObject("gauges");
         Double fuel = ObdApi.num(g, "fuel_l"), tank = ObdApi.num(g, "tank_l"), odo = ObdApi.num(g, "odo_km");
-        double cap = tank == null || tank <= 0 ? 50 : tank;
+        double cap = tank == null || tank <= 0 ? 45 : tank; // Kylaq default; actual profile supplies capacity
         String capText = ObdApi.fmt(cap, 0, false);
         Long pct = fuel == null ? null : Math.round(Math.max(0, Math.min(100, fuel / cap * 100)));
         int fuelAccent = pct == null ? CarArt.MUTED : pct < 15 ? CarArt.BAD : pct < 25 ? CarArt.WARN : CarArt.GOOD;

@@ -1,0 +1,71 @@
+{
+  "id": "kylaq",
+  "default": true,
+  "make": "Skoda",
+  "short": "Kylaq",
+  "logo": "skoda",
+  "name": "Skoda Kylaq",
+  "variant": "1.0 TSI Petrol · 6-speed Automatic",
+  "year": 2025,
+  "engine": "1.0 TSI · 999 cc · 3 cylinders · turbo",
+  "battery": "Not recorded",
+  "fuel_tank": "45 litres",
+  "displacement_l": 0.999,
+  "volumetric_efficiency": 0.85,
+  "fuel_price": 111.0,
+  "currency": "₹",
+  "multi_pid": false,
+  "multi_pid_max_bytes": 7,
+  "match": {},
+  "source": "2025 Kylaq Signature AT owner-specified variant; verify physical car specifications and OBD calculations",
+  "variants": [
+    {
+      "label": "1.0 TSI Petrol · 6-speed Automatic",
+      "engine": "1.0 TSI · 999 cc · 3 cylinders · turbo",
+      "displacement_l": 0.999
+    }
+  ],
+  "colors": [
+    {
+      "id": "brilliant-silver",
+      "label": "Brilliant Silver",
+      "hex": "#b4b8be"
+    },
+    {
+      "id": "candy-white",
+      "label": "Candy White",
+      "hex": "#f3f1ea"
+    },
+    {
+      "id": "carbon-steel",
+      "label": "Carbon Steel",
+      "hex": "#5b5752"
+    },
+    {
+      "id": "steel-grey",
+      "label": "Steel Grey",
+      "hex": "#7d7f82"
+    },
+    {
+      "id": "deep-black",
+      "label": "Deep Black",
+      "hex": "#18191b"
+    },
+    {
+      "id": "lava-blue",
+      "label": "Lava Blue",
+      "hex": "#245582"
+    },
+    {
+      "id": "cherry-red",
+      "label": "Cherry Red",
+      "hex": "#8f1129"
+    },
+    {
+      "id": "shimla-green",
+      "label": "Shimla Green",
+      "hex": "#56664b"
+    }
+  ],
+  "color": "brilliant-silver"
+}

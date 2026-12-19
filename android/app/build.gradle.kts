@@ -11,11 +11,11 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.carobd.kushaq"
+        applicationId = "com.carobd.kylaq"
         minSdk = 26
         targetSdk = 34
-        versionCode = 18
-        versionName = "1.17"
+        versionCode = 19
+        versionName = "1.0.0-dev"
         ndk {
             // OnePlus 5 and nearly every phone from the last 8 years. Add "armeabi-v7a" for very old phones.
             abiFilters += listOf("arm64-v8a")
@@ -70,10 +70,10 @@ val keepApk by tasks.registering {
         val ver = android.defaultConfig.versionName
         val src = layout.buildDirectory.file("outputs/apk/debug/app-debug.apk").get().asFile
         val dir = rootDir.parentFile.resolve("releases").apply { mkdirs() }
-        var dest = dir.resolve("KushaqOBD-v$ver.apk")
+        var dest = dir.resolve("KylaqConnect-v$ver.apk")
         if (dest.exists()) {
             val stamp = SimpleDateFormat("yyyyMMdd-HHmm").format(Date())
-            dest = dir.resolve("KushaqOBD-v$ver-$stamp.apk")
+            dest = dir.resolve("KylaqConnect-v$ver-$stamp.apk")
         }
         src.copyTo(dest)
         println("APK kept: $dest")

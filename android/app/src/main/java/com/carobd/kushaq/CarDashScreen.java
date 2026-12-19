@@ -44,6 +44,7 @@ public class CarDashScreen extends Screen implements DefaultLifecycleObserver {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private volatile JSONObject state;
     private volatile List<CarTiles.Tile> tiles;
+    private boolean refreshing = false;
     private final Map<String, String> drawnKey = new HashMap<>();
     private final Map<String, CarIcon> icons = new HashMap<>();
     private String lastSig = "";
@@ -76,7 +77,9 @@ public class CarDashScreen extends Screen implements DefaultLifecycleObserver {
     }
 
     private void refresh() {
+        synchronized (this) { if (refreshing) return; refreshing = true; }
         new Thread(() -> {
+          try {
             JSONObject s = ObdApi.state();
             List<CarTiles.Tile> next = CarTiles.from(s);
             StringBuilder sig = new StringBuilder(ObdApi.tripActive(s) ? "T" : "-");
@@ -85,7 +88,7 @@ public class CarDashScreen extends Screen implements DefaultLifecycleObserver {
                     sig.append(t.key()).append(';');
                     if (!t.key().equals(drawnKey.get(t.id))) {
                         Bitmap b = CarArt.tileBitmap(t.label, t.value, t.unit, t.accent, t.fill);
-                        icons.put(t.id, new CarIcon.Builder(IconCompat.createWithBitmap(b)).build());
+                        synchronized (icons) { icons.put(t.id, new CarIcon.Builder(IconCompat.createWithBitmap(b)).build()); }
                         drawnKey.put(t.id, t.key());
                     }
                 }
@@ -97,6 +100,8 @@ public class CarDashScreen extends Screen implements DefaultLifecycleObserver {
                 lastSig = sg;
                 ui.post(this::invalidate);
             }
+          } catch (Exception e) { android.util.Log.w("KylaqConnect", "Dashboard refresh failed", e); }
+          finally { synchronized (CarDashScreen.this) { refreshing = false; } }
         }, "car-refresh").start();
     }
 
@@ -104,14 +109,15 @@ public class CarDashScreen extends Screen implements DefaultLifecycleObserver {
     @Override
     public Template onGetTemplate() {
         List<CarTiles.Tile> ts = tiles;
-        GridTemplate.Builder g = new GridTemplate.Builder().setTitle("Kushaq OBD").setHeaderAction(Action.APP_ICON);
+        GridTemplate.Builder g = new GridTemplate.Builder().setTitle("Kylaq Connect").setHeaderAction(Action.APP_ICON);
         if (ts == null) return g.setLoading(true).build();
 
         ItemList.Builder items = new ItemList.Builder();
-        int limit = gridLimit(getCarContext(), 9);
+        // Four gauges on the first page prevent the second row from being clipped on compact displays.
+        int limit = Math.min(gridLimit(getCarContext(), 4), 4);
         for (CarTiles.Tile t : ts) {
             if (limit-- <= 0) break;
-            CarIcon icon = icons.get(t.id);
+            CarIcon icon; synchronized (icons) { icon = icons.get(t.id); }
             GridItem.Builder gi = new GridItem.Builder().setTitle(t.label).setText(t.caption)
                     .setOnClickListener(() -> getScreenManager().push(new TileScreen(getCarContext(), t.id)));
             if (icon != null) gi.setImage(icon, GridItem.IMAGE_TYPE_LARGE);
@@ -132,13 +138,46 @@ public class CarDashScreen extends Screen implements DefaultLifecycleObserver {
                 }, "car-trip").start())
                 .build();
         // Android Auto allows one titled button here; "Past trips" is the clock icon.
-        Action history = new Action.Builder()
-                .setIcon(new CarIcon.Builder(IconCompat.createWithResource(getCarContext(), R.drawable.ic_history)).build())
-                .setOnClickListener(() -> getScreenManager().push(new TripsScreen(getCarContext())))
+        Action more = new Action.Builder().setTitle("More")
+                .setOnClickListener(() -> getScreenManager().push(new MoreScreen(getCarContext(), this)))
                 .build();
         return g.setSingleList(items.build())
-                .setActionStrip(new ActionStrip.Builder().addAction(trip).addAction(history).build())
+                .setActionStrip(new ActionStrip.Builder().addAction(trip).addAction(more).build())
                 .build();
+    }
+
+    /** Remaining readings on a separate page, avoiding clipped multi-row grids. */
+    static final class MoreScreen extends Screen implements DefaultLifecycleObserver {
+        private final CarDashScreen parent;
+        private final Handler handler = new Handler(Looper.getMainLooper());
+        private final Runnable tick = new Runnable() {
+            @Override public void run() { invalidate(); handler.postDelayed(this, REFRESH_MS); }
+        };
+        MoreScreen(@NonNull CarContext ctx, CarDashScreen parent) {
+            super(ctx); this.parent = parent; getLifecycle().addObserver(this);
+        }
+        @Override public void onStart(@NonNull LifecycleOwner owner) { handler.post(tick); }
+        @Override public void onStop(@NonNull LifecycleOwner owner) { handler.removeCallbacks(tick); }
+        @NonNull @Override public Template onGetTemplate() {
+            List<CarTiles.Tile> all = parent.tiles;
+            GridTemplate.Builder g = new GridTemplate.Builder().setTitle("More readings").setHeaderAction(Action.BACK);
+            if (all == null) return g.setLoading(true).build();
+            ItemList.Builder list = new ItemList.Builder();
+            int count = 0;
+            for (int i = 4; i < all.size() && count < Math.min(gridLimit(getCarContext(), 4), 4); i++, count++) {
+                CarTiles.Tile t = all.get(i);
+                CarIcon icon; synchronized (parent.icons) { icon = parent.icons.get(t.id); }
+                GridItem.Builder item = new GridItem.Builder().setTitle(t.label).setText(t.caption)
+                        .setOnClickListener(() -> getScreenManager().push(new TileScreen(getCarContext(), t.id)));
+                if (icon != null) item.setImage(icon, GridItem.IMAGE_TYPE_LARGE);
+                else item.setLoading(true);
+                list.addItem(item.build());
+            }
+            return g.setSingleList(list.build()).setActionStrip(new ActionStrip.Builder()
+                    .addAction(new Action.Builder().setTitle("Trips")
+                            .setOnClickListener(() -> getScreenManager().push(new TripsScreen(getCarContext()))).build())
+                    .build()).build();
+        }
     }
 
     // ------------------------------------------------------------------ one tile, in detail
